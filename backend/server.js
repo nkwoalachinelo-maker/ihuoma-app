@@ -1,7 +1,6 @@
 const express = require('express');
 const cors = require('cors');
 const Database = require('better-sqlite3');
-const fetch = require('node-fetch');
 
 const app = express();
 app.use(cors());
@@ -25,8 +24,8 @@ db.exec(`
   );
 `);
 
-const OPENROUTER_KEY = "PASTE_YOUR_OPENROUTER_KEY_HERE";
-const MODEL = "meta-llama/llama-3.2-3b-instruct:free";
+const GROQ_KEY = process.env.GROQ_KEY || "PASTE_YOUR_GROQ_KEY_HERE";
+const MODEL = "llama-3.1-8b-instant";
 const DAILY_LIMIT = 100;
 
 function ensureUser(userId) {
@@ -62,10 +61,10 @@ app.post('/chat', async (req, res) => {
   ];
 
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${OPENROUTER_KEY}`,
+        "Authorization": `Bearer ${GROQ_KEY}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
@@ -77,7 +76,7 @@ app.post('/chat', async (req, res) => {
     const data = await response.json();
 
     if (!data.choices) {
-      console.error("OpenRouter error:", data);
+      console.error("Groq error:", data);
       return res.status(500).json({ error: "AI service error" });
     }
 
