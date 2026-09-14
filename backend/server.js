@@ -25,7 +25,7 @@ db.exec(`
 `);
 
 const GROQ_KEY = process.env.GROQ_KEY || "PASTE_YOUR_GROQ_KEY_HERE";
-const MODEL = "llama-3.3-70b-versatile";
+const MODEL = "openai/gpt-oss-20b";
 const DAILY_LIMIT = 100;
 
 function ensureUser(userId) {
