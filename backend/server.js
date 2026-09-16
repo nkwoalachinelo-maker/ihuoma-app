@@ -1,10 +1,15 @@
 const express = require('express');
 const cors = require('cors');
 const Database = require('better-sqlite3');
+const multer = require('multer');
+const fs = require('fs');
+const FormData = require('form-data');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+const upload = multer({ dest: '/tmp/uploads/' });
 
 const db = new Database('ugonna.db');
 
@@ -86,6 +91,37 @@ app.post('/chat', async (req, res) => {
     db.prepare("UPDATE users SET message_count = message_count + 1 WHERE id = ?").run(userId);
 
     res.json({ reply });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+app.post('/transcribe', upload.single('audio'), async (req, res) => {
+  try {
+    const form = new FormData();
+    form.append('file', fs.createReadStream(req.file.path), 'audio.m4a');
+    form.append('model', 'whisper-large-v3');
+
+    const response = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${GROQ_KEY}`,
+        ...form.getHeaders()
+      },
+      body: form
+    });
+
+    const data = await response.json();
+    fs.unlinkSync(req.file.path);
+
+    if (!data.text) {
+      console.error("Whisper error:", data);
+      return res.status(500).json({ error: "Transcription failed" });
+    }
+
+    res.json({ text: data.text });
 
   } catch (err) {
     console.error(err);
